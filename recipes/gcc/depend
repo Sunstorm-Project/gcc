@@ -1,0 +1,9 @@
+P SSTbinut  GNU binary utilities
+P SSTlgcc   GCC runtime library
+P SSTlstdc  GNU C++ standard library
+P SSTlsolc  POSIX compatibility library
+P SSTgmp    GNU multiple precision arithmetic library
+P SSTmpfr   GNU MPFR floating-point library
+P SSTmpc    GNU MPC complex arithmetic library
+P SUNWcsr   Core Solaris (root)
+P SUNWcsu   Core Solaris (usr)
