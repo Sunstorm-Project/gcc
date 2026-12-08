@@ -1,0 +1,29 @@
+# Package traits — gcc
+# Native GCC compiler; built via Canadian cross in toolchain/build.sh.
+# Excluded from the normal cross-compile matrix — packaged by
+# .github/workflows/package-toolchain.yml instead.
+# Very large binary — code layout critical for compile speed.
+# Manages its own threads (parallel compilation).
+canadian_cross=yes
+# Canadian cross gcc drives -j$(nproc) internally; give it the whole
+# runner so nothing else in the level competes for cores while it builds.
+cpu_weight=9999
+workload_profileable=yes
+loop_heavy=yes
+threads_self_managed=yes
+alias_clean=no
+alignment_clean=no
+strict_fp=yes
+mp_candidate=no
+large_locality_sensitive=yes
+vis_beneficial=no
+expected_outputs=binary,headers,library,man
+# Solaris 7's pkgadd truncates large files when the .pkg is LZW-compressed
+# (default .pkg.Z): cc1 ships 2 MB short, cc1plus ships as a 0-byte stub.
+# Uncompressed .pkg ships them at their true sizes — pkgadd's own
+# datastream-reading code handles a raw .pkg directly, no /usr/bin/uncompress
+# middleman that seems to drop bytes for large files on this Solaris 7
+# install.  Trade: the .pkg is ~70 MB vs ~50 MB compressed — cheap to ship
+# on our local registry, the Canadian-cross-produced output is already
+# gigabytes of intermediate artifacts.
+compression=none
