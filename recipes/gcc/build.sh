@@ -30,6 +30,15 @@ build_gcc() {
     log "  Extracting Canadian cross tarball..."
     tar xf "${toolchain_tarball}" -C "${extract_dir}"
 
+    # Cached Canadian archives can contain a duplicate copied from the sysroot.
+    # Solaris 7 pkgadd cannot parse its space-containing pathname.
+    local fixed_motif="${extract_dir}${PREFIX}/lib/gcc/${TARGET}/${VERSION}/include-fixed/root/opt/sysroot-build/usr/dt/include/Xm"
+    if [ -f "${fixed_motif}/XmosP 2.h" ]; then
+        cmp -s <(sed 's@/Xm/XmosP 2\.h"@/Xm/XmosP.h"@' "${fixed_motif}/XmosP 2.h") \
+               "${fixed_motif}/XmosP.h" || die "Unexpected duplicate Motif header in the GCC archive"
+        rm "${fixed_motif}/XmosP 2.h" || return 1
+    fi
+
     # The tarball extracts with paths like ./opt/sst/gcc/bin/gcc
     # Normalize: find the actual prefix root
     local tarball_prefix="${extract_dir}"
