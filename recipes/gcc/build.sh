@@ -39,6 +39,18 @@ build_gcc() {
         rm "${fixed_motif}/XmosP 2.h" || return 1
     fi
 
+    # Solaris 7 relies on the startup object's constructor walker.
+    local crt1="${extract_dir}${PREFIX}/lib/gcc/${TARGET}/${VERSION}/crt1.o"
+    local crt_symbols
+    crt_symbols=$("${NM}" -u "${crt1}") || die "Cannot inspect GCC startup object"
+    if ! awk '
+        $NF == "__init_array_start" { start = 1 }
+        $NF == "__init_array_end" { end = 1 }
+        END { exit !(start && end) }
+    ' <<< "${crt_symbols}"; then
+        die "GCC startup object lacks the Solaris 7 constructor walker; rebuild the native toolchain archive"
+    fi
+
     # The tarball extracts with paths like ./opt/sst/gcc/bin/gcc
     # Normalize: find the actual prefix root
     local tarball_prefix="${extract_dir}"
