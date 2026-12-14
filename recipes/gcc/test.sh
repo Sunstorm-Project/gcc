@@ -8,6 +8,8 @@
 
 set -e
 # A developer shell can hide a missing runtime search path in the drivers.
+# Solaris ksh returns failure for unset names under set -e.
+LD_LIBRARY_PATH= LD_LIBRARY_PATH_32= LD_PRELOAD= LD_PRELOAD_32=
 unset LD_LIBRARY_PATH LD_LIBRARY_PATH_32 LD_PRELOAD LD_PRELOAD_32
 SST_PREFIX="${SST_PREFIX:-/opt/sst}"
 GCC=${SST_PREFIX}/bin/gcc
