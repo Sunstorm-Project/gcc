@@ -7,6 +7,9 @@
 # rejects with "syntax error: `…=$' unexpected".
 
 set -e
+# A developer shell can hide a missing runtime search path in the drivers.
+LD_LIBRARY_PATH= LD_LIBRARY_PATH_32= LD_PRELOAD=
+export LD_LIBRARY_PATH LD_LIBRARY_PATH_32 LD_PRELOAD
 SST_PREFIX="${SST_PREFIX:-/opt/sst}"
 GCC=${SST_PREFIX}/bin/gcc
 
@@ -14,7 +17,8 @@ GCC=${SST_PREFIX}/bin/gcc
 file "$GCC" | grep -i sparc \
     || { echo "FAIL: $GCC is not SPARC ELF: $(file $GCC)"; exit 1; }
 
-$GCC --version | head -1
+"$GCC" -dumpversion
+"${SST_PREFIX}/bin/g++" -dumpversion
 
 # Compile and run through a real pipeline: no-op spawn file actions can
 # return success while emitting empty objects, which version checks miss.
