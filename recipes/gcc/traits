@@ -27,3 +27,4 @@ expected_outputs=binary,headers,library,man
 # on our local registry, the Canadian-cross-produced output is already
 # gigabytes of intermediate artifacts.
 compression=none
+package_revision=2

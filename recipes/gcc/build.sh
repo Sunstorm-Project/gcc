@@ -59,7 +59,7 @@ build_gcc() {
     local gcc_bin_dir="${tarball_prefix}${SST_GCC:-${PREFIX}/gcc}/bin"
     if [ -d "${gcc_bin_dir}" ]; then
         mkdir -p "${dest}${PREFIX}/gcc/bin"
-        cp -rP "${gcc_bin_dir}"/* "${dest}${PREFIX}/gcc/bin/" 2>/dev/null || true
+        cp -rP "${gcc_bin_dir}"/* "${dest}${PREFIX}/gcc/bin/" || return 1
         log "  Staged gcc/bin/"
     else
         # Try alternate layout where gcc lives directly under PREFIX
@@ -95,6 +95,25 @@ build_gcc() {
         cp -rP "${gcc_libexec_dir}"/* "${dest}${PREFIX}/libexec/gcc/${TARGET}/${VERSION}/"
         log "  Staged libexec/gcc/${TARGET}/${VERSION}/"
     fi
+
+    # LIB_SPEC auto-links libsolcompat into ordinary user programs.
+    # Solaris 7 must also find it when the developer shell is gone.
+    local specs_path="${dest}${PREFIX}/lib/gcc/${TARGET}/${VERSION}/specs"
+    if [ -e "$specs_path" ] || [ -L "$specs_path" ]; then
+        die "Unexpected vendor specs file in native GCC archive"
+    fi
+    cp "${PACKAGES_DIR}/gcc/specs" "$specs_path" || return 1
+
+    # Reject a stale Canadian archive before creating the SVR4 package.
+    local tool dynamic native_bin="${dest}${PREFIX}/gcc/bin"
+    local native_exec="${dest}${PREFIX}/libexec/gcc/${TARGET}/${VERSION}"
+    for tool in "$native_bin"/{gcc,g++,cpp} "$native_exec"/{cc1,cc1plus,collect2,install-tools/fixincl}; do
+        dynamic=$("${CROSS_PREFIX}/bin/${TARGET}-readelf" -d "$tool") ||
+            die "Cannot read native GCC executable $tool"
+        if ! grep -F '(RPATH)' <<< "$dynamic" | grep -Fq "[${PREFIX}/lib]"; then
+            die "Missing Solaris 7 runtime search path in $tool"
+        fi
+    done
 
     # --- Keep: man pages ---
     local gcc_man_dir="${tarball_prefix}${PREFIX}/gcc/man"

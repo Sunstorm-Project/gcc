@@ -8,22 +8,23 @@
 
 set -e
 # A developer shell can hide a missing runtime search path in the drivers.
-LD_LIBRARY_PATH= LD_LIBRARY_PATH_32= LD_PRELOAD=
-export LD_LIBRARY_PATH LD_LIBRARY_PATH_32 LD_PRELOAD
+unset LD_LIBRARY_PATH LD_LIBRARY_PATH_32 LD_PRELOAD LD_PRELOAD_32
 SST_PREFIX="${SST_PREFIX:-/opt/sst}"
 GCC=${SST_PREFIX}/bin/gcc
 
 [ -x "$GCC" ] || { echo "FAIL: $GCC not executable"; exit 1; }
-file "$GCC" | grep -i sparc \
+file "${SST_PREFIX}/gcc/bin/gcc" | grep -i sparc \
     || { echo "FAIL: $GCC is not SPARC ELF: $(file $GCC)"; exit 1; }
 
-"$GCC" -dumpversion
-"${SST_PREFIX}/bin/g++" -dumpversion
+for driver in gcc g++ cpp; do
+    version=$("${SST_PREFIX}/bin/$driver" -dumpfullversion -dumpversion)
+    [ "$version" = 15.3.0 ] || { echo "FAIL: $driver version $version"; exit 1; }
+done
 
 # Compile and run through a real pipeline: no-op spawn file actions can
 # return success while emitting empty objects, which version checks miss.
 TMP=/var/tmp/gcc-test-$$
-mkdir -p "$TMP"
+mkdir "$TMP"
 cat > "$TMP/hello.c" <<'EOF'
 #include <stdio.h>
 int main(void) {
@@ -49,7 +50,11 @@ cat > "$TMP/hello.cpp" <<'EOF'
 #include <stdexcept>
 #include <string>
 #include <vector>
+static int initialized;
+struct Startup { Startup() { ++initialized; } };
+static Startup startup;
 int main() {
+    if (initialized != 1) return 2;
     std::vector<std::string> values(2, "sst");
     try {
         throw std::runtime_error(values.at(0) + values.at(1));
@@ -63,7 +68,7 @@ EOF
 "$GXX" -pipe -o "$TMP/hello-cxx" "$TMP/hello.cpp" || { echo "FAIL: g++ compile/link"; exit 1; }
 output=$("$TMP/hello-cxx") || { echo "FAIL: C++ runtime/exception test"; exit 1; }
 [ "$output" = "sstsst" ] || { echo "FAIL: unexpected C++ output: $output"; exit 1; }
-echo "PASS: g++ compile + run + exception handling"
+echo "PASS: g++ compile + run + static constructor + exception handling"
 
 # Exercise the C++17 floating conversion implementation and classification
 # gates used while building libstdc++; a banner/header-only check misses these.
