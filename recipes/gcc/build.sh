@@ -96,13 +96,16 @@ build_gcc() {
         log "  Staged libexec/gcc/${TARGET}/${VERSION}/"
     fi
 
-    # LIB_SPEC auto-links libsolcompat into ordinary user programs.
-    # Solaris 7 must also find it when the developer shell is gone.
+    # A partial specs file suppresses GCC's built-in Solaris startup specs.
+    # The native driver now carries the runtime path in LINK_SPEC.
     local specs_path="${dest}${PREFIX}/lib/gcc/${TARGET}/${VERSION}/specs"
     if [ -e "$specs_path" ] || [ -L "$specs_path" ]; then
         die "Unexpected vendor specs file in native GCC archive"
     fi
-    cp "${PACKAGES_DIR}/gcc/specs" "$specs_path" || return 1
+    local shared_start="${gcc_lib_dir}/crtbeginS.o"
+    crt_symbols=$("${NM}" --defined-only "$shared_start") || die "Cannot inspect $shared_start"
+    grep -q ' __sst_sol7_run_init_array$' <<< "$crt_symbols" ||
+        die "Missing shared-library initializer in $shared_start"
 
     # Reject a stale Canadian archive before creating the SVR4 package.
     local tool dynamic native_bin="${dest}${PREFIX}/gcc/bin"

@@ -98,3 +98,28 @@ int main() {
 EOF_CHARCONV
 "$GXX" -pipe -std=c++17 -o "$TMP/charconv" "$TMP/charconv.cpp" || { echo "FAIL: floating charconv compile/link"; exit 1; }
 "$TMP/charconv" || { echo "FAIL: floating charconv runtime"; exit 1; }
+
+# Solaris 7 runs a shared object's .init but does not process DT_INIT_ARRAY.
+# Exercise normal C++ global initialization and an explicit array entry.
+cat > "$TMP/shared.cpp" <<'EOF_SHARED'
+static int constructed, array_calls;
+struct Startup { Startup() { ++constructed; } ~Startup() {} };
+static Startup startup;
+static void initialize() { ++array_calls; }
+__attribute__((section(".init_array"), used))
+static void (*const entry)() = initialize;
+extern "C" int counts() { return 10 * constructed + array_calls; }
+EOF_SHARED
+cat > "$TMP/check.c" <<'EOF_CHECK'
+#include <stdio.h>
+extern int counts(void);
+int main(void) {
+    int n = counts();
+    printf("Shared initialization count %d (expected 11)\n", n);
+    return n == 11 ? 0 : 1;
+}
+EOF_CHECK
+"$GXX" -fPIC -shared "$TMP/shared.cpp" -o "$TMP/libstartup.so"
+"$GCC" "$TMP/check.c" -L"$TMP" -R"$TMP" -lstartup -o "$TMP/check"
+"$TMP/check"
+echo "PASS: shared library constructors"

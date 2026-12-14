@@ -1,2 +1,0 @@
-*link:
-+ %{!r:%{!static:%{!nostdlib:%{!nodefaultlibs:--disable-new-dtags -rpath /opt/sst/lib}}}}
